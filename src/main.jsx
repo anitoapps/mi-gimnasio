@@ -1,0 +1,172 @@
+import React,{useEffect,useMemo,useState} from 'react';
+import{createRoot}from'react-dom/client';
+import'./style.css';
+
+const API_MATCH={
+ 'Sentadilla goblet':'goblet squat',
+ 'Sentadilla con barra en rack':'barbell squat',
+ 'Peso muerto rumano con mancuernas':'dumbbell Romanian deadlift',
+ 'Puente de glúteos':'glute bridge',
+ 'Zancada atrás asistida':'reverse lunge',
+ 'Extensión de rodilla':'leg extension',
+ 'Curl femoral':'lying leg curl',
+ 'Elevación de gemelos':'standing calf raise',
+ 'Press de pecho con mancuernas':'dumbbell bench press',
+ 'Press de banca con barra':'barbell bench press',
+ 'Flexiones inclinadas':'incline push-up',
+ 'Aperturas con mancuernas':'dumbbell fly',
+ 'Remo con mancuerna':'dumbbell row',
+ 'Remo con barra':'barbell bent over row',
+ 'Pullover con mancuerna':'dumbbell pullover',
+ 'Pájaros con mancuernas':'dumbbell reverse fly',
+ 'Press de hombros sentado':'seated dumbbell shoulder press',
+ 'Elevaciones laterales':'dumbbell lateral raise',
+ 'Curl de bíceps':'dumbbell biceps curl',
+ 'Curl martillo':'hammer curl',
+ 'Extensión de tríceps tumbado':'lying dumbbell triceps extension',
+ 'Extensión de tríceps por encima de cabeza':'overhead dumbbell triceps extension',
+ 'Plancha frontal':'plank',
+ 'Bird-dog':'bird dog',
+ 'Dead bug':'dead bug',
+ 'Crunch corto':'crunch',
+ 'Paseo del granjero':"farmer's walk",
+ 'Remo inclinado con dos mancuernas':'dumbbell bent over row',
+ 'Press de suelo con mancuernas':'dumbbell floor press',
+ 'Abducción de cadera tumbado':'side lying hip abduction',
+ 'Superman alterno':'superman'
+};
+
+const CATALOG=[
+['Sentadilla goblet','Piernas','Mancuernas','Fuerza','Sujeta una mancuerna cerca del pecho. Baja llevando la cadera atrás y mantén los pies apoyados.'],
+['Sentadilla a banco','Piernas','Peso corporal','Fuerza','Lleva la cadera hacia el banco con control y vuelve a subir empujando el suelo.'],
+['Sentadilla con barra en rack','Piernas','Power Rack 900, Barra y discos','Fuerza','Coloca la barra de forma estable y utiliza los seguros del rack. Empieza con carga ligera y supervisión.'],
+['Peso muerto rumano con mancuernas','Piernas','Mancuernas','Fuerza','Flexiona ligeramente las rodillas y lleva la cadera atrás manteniendo la espalda neutra.'],
+['Puente de glúteos','Glúteos','Esterilla','Fuerza','Tumbado boca arriba, apoya los pies y eleva la pelvis sin arquear la zona lumbar.'],
+['Zancada atrás asistida','Piernas','Peso corporal','Fuerza','Da un paso atrás corto, baja hasta donde controles y utiliza apoyo si lo necesitas.'],
+['Extensión de rodilla','Cuádriceps','Banco con accesorios de piernas','Fuerza','Extiende las rodillas de forma controlada, sin bloquearlas con fuerza.'],
+['Curl femoral','Isquiotibiales','Banco con accesorios de piernas','Fuerza','Flexiona las rodillas lentamente y controla también la vuelta.'],
+['Elevación de gemelos','Gemelos','Peso corporal','Fuerza','Sube sobre las puntas de los pies y baja despacio.'],
+['Press de pecho con mancuernas','Pecho','Banco, Mancuernas','Fuerza','Empuja las mancuernas sobre el pecho manteniendo las muñecas alineadas.'],
+['Press de banca con barra','Pecho','Banco, Barra y discos','Fuerza','Mantén los pies apoyados y baja la barra con control. Usa soportes y supervisión.'],
+['Flexiones inclinadas','Pecho','Peso corporal','Fuerza','Apoya las manos en una superficie estable y acerca el pecho manteniendo el cuerpo alineado.'],
+['Aperturas con mancuernas','Pecho','Banco, Mancuernas','Fuerza','Con codos ligeramente flexionados, abre los brazos sin bajar más de lo cómodo.'],
+['Remo con mancuerna','Espalda','Mancuernas','Fuerza','Apoya una mano, lleva el codo hacia la cadera y evita girar el tronco.'],
+['Remo con barra','Espalda','Barra y discos','Fuerza','Inclina el tronco desde la cadera y lleva la barra hacia el abdomen con control.'],
+['Pullover con mancuerna','Espalda','Banco, Mancuernas','Fuerza','Mueve la mancuerna en un arco cómodo, manteniendo el abdomen activo.'],
+['Pájaros con mancuernas','Hombros','Mancuernas','Fuerza','Inclina ligeramente el tronco y abre los brazos sin impulso.'],
+['Press de hombros sentado','Hombros','Banco, Mancuernas','Fuerza','Empuja las mancuernas hacia arriba sin arquear la espalda.'],
+['Elevaciones laterales','Hombros','Mancuernas','Fuerza','Eleva los brazos hasta una altura cómoda, con poco peso y sin balanceo.'],
+['Curl de bíceps','Bíceps','Mancuernas','Fuerza','Flexiona los codos manteniéndolos cerca del cuerpo.'],
+['Curl martillo','Bíceps','Mancuernas','Fuerza','Sube las mancuernas con las palmas enfrentadas y sin mover el tronco.'],
+['Extensión de tríceps tumbado','Tríceps','Banco, Mancuernas','Fuerza','Flexiona los codos llevando las mancuernas junto a la cabeza y extiende con control.'],
+['Extensión de tríceps por encima de cabeza','Tríceps','Mancuernas','Fuerza','Sujeta una mancuerna con ambas manos y extiende los codos sin forzar.'],
+['Plancha sobre rodillas','Core','Esterilla','Fuerza','Apoya antebrazos y rodillas, mantén el abdomen activo y respira con normalidad.'],
+['Plancha frontal','Core','Esterilla','Fuerza','Mantén el cuerpo alineado apoyado en antebrazos y pies; detente si pierdes la postura.'],
+['Bird-dog','Core','Esterilla','Movilidad','A cuatro apoyos, extiende brazo y pierna contrarios sin girar la pelvis.'],
+['Dead bug','Core','Esterilla','Fuerza','Tumbado boca arriba, alterna brazo y pierna contrarios manteniendo la zona lumbar estable.'],
+['Crunch corto','Core','Esterilla','Fuerza','Eleva suavemente hombros y parte alta de la espalda sin tirar del cuello.'],
+['Paseo del granjero','Cuerpo completo','Mancuernas','Fuerza','Camina con dos mancuernas ligeras, tronco erguido y pasos controlados.'],
+['Elíptica suave','Cardio','Elíptica','Cardio','Mantén un ritmo que te permita hablar y aumenta el tiempo gradualmente.'],
+['Marcha en el sitio','Cardio','Peso corporal','Cardio','Marcha a ritmo cómodo moviendo brazos y manteniendo espacio libre alrededor.'],
+['Step touch lateral','Cardio','Peso corporal','Cardio','Da pasos laterales alternos con ritmo cómodo y sin saltos.'],
+['Shadow boxing suave','Cardio','Peso corporal','Cardio','Alterna golpes al aire sin bloquear codos ni girar bruscamente.'],
+['Movilidad de hombros','Movilidad','Peso corporal','Movilidad','Realiza círculos lentos de hombros dentro de un rango cómodo.'],
+['Gato-vaca','Movilidad','Esterilla','Movilidad','A cuatro apoyos, alterna suavemente redondear y extender la espalda.'],
+['Rotación torácica en suelo','Movilidad','Esterilla','Movilidad','De lado, abre el brazo superior siguiendo la mano sin forzar el giro.'],
+['Estiramiento dinámico de cadera','Movilidad','Esterilla','Movilidad','Alterna movimientos suaves de cadera, sin rebotes ni dolor.'],
+['Elevación de rodillas suave','Cardio','Peso corporal','Cardio','Eleva rodillas alternas a una altura cómoda, sin impacto.'],
+['Sentarse y levantarse','Piernas','Banco','Fuerza','Practica levantarte de una silla estable y volver a sentarte despacio.'],
+['Remo inclinado con dos mancuernas','Espalda','Mancuernas','Fuerza','Inclina la cadera y lleva ambos codos atrás manteniendo el tronco estable.'],
+['Press de suelo con mancuernas','Pecho','Mancuernas, Esterilla','Fuerza','Tumbado en el suelo, empuja las mancuernas y apoya suavemente los brazos al bajar.'],
+['Abducción de cadera tumbado','Glúteos','Esterilla','Fuerza','De lado, eleva la pierna superior sin girar la pelvis.'],
+['Clamshell','Glúteos','Esterilla','Fuerza','De lado y con rodillas flexionadas, abre la rodilla superior manteniendo los pies juntos.'],
+['Superman alterno','Espalda','Esterilla','Fuerza','Boca abajo, eleva brazo y pierna contrarios suavemente, sin hiperextender.'],
+['Paseo lateral sin banda','Glúteos','Peso corporal','Fuerza','Flexiona ligeramente las rodillas y da pasos laterales cortos y controlados.'],
+['Caminata cómoda','Cardio','Sin material','Cardio','Camina a un ritmo sostenible y aumenta el tiempo según te adaptes.'],
+['Respiración diafragmática','Recuperación','Esterilla','Movilidad','Tumbado o sentado, respira despacio sin forzar y relaja hombros.'],
+['Equilibrio a una pierna asistido','Equilibrio','Peso corporal','Movilidad','Sujétate a un apoyo estable y mantén unos segundos cada lado.'],
+['Elevación de brazos en pared','Movilidad','Sin material','Movilidad','Desliza los brazos por la pared dentro de un recorrido cómodo.'],
+['Buenos días sin carga','Piernas','Peso corporal','Fuerza','Lleva la cadera atrás con rodillas ligeramente flexionadas y espalda neutra.']
+].map((x,i)=>({id:i+1,name:x[0],apiName:API_MATCH[x[0]]||null,muscle:x[1],equipment:x[2].split(', '),type:x[3],tip:x[4],sets:x[3]==='Cardio'?1:2,reps:x[3]==='Cardio'?'8–15 min':x[3]==='Movilidad'?'6–10 repeticiones':'8–12 repeticiones'}));
+
+
+const normalizeName=value=>(value||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,' ').trim();
+async function loadExerciseMedia(){
+ const cacheKey='mg_exercise_media_v1';
+ try{
+  const cached=JSON.parse(localStorage.getItem(cacheKey)||'null');
+  if(cached&&cached.savedAt>Date.now()-7*24*60*60*1000)return cached.items||{};
+ }catch{}
+ const records=[];let cursor=null;
+ for(let page=0;page<20;page++){
+  const url=new URL('https://oss.exercisedb.dev/api/v1/exercises');
+  url.searchParams.set('limit','100');if(cursor)url.searchParams.set('after',cursor);
+  const response=await fetch(url.toString());if(!response.ok)throw new Error('No se pudo consultar la biblioteca de demostraciones');
+  const payload=await response.json();const data=Array.isArray(payload)?payload:(payload.data||payload.results||[]);
+  records.push(...data);const meta=payload.meta||{};if(!meta.hasNextPage||!meta.nextCursor)break;cursor=meta.nextCursor;
+ }
+ const byName=new Map(records.map(item=>[normalizeName(item.name),item]));const matched={};
+ Object.entries(API_MATCH).forEach(([localName,apiName])=>{const item=byName.get(normalizeName(apiName));if(item&&item.gifUrl)matched[localName]={gifUrl:item.gifUrl,sourceName:item.name,source:'ExerciseDB'};});
+ localStorage.setItem(cacheKey,JSON.stringify({savedAt:Date.now(),items:matched}));return matched;
+}
+
+const DAYS=['Lunes','Martes','Miércoles','Jueves','Viernes','Sábado','Domingo'];
+const DEFAULT_EQUIP=['Power Rack 900','Banco','Banco con accesorios de piernas','Barra y discos','Mancuernas','Esterilla','Elíptica'];
+const DEFAULT_CONFIG={days:['Lunes','Miércoles','Viernes'],types:['Fuerza','Cardio','Movilidad'],minutes:40,level:'Principiante',goal:'Mejorar condición física'};
+const initialPlan=[1,10,14,4,24,30].map(id=>CATALOG.find(e=>e.id===id));
+function App(){
+ const [tab,setTab]=useState('Inicio');
+ const [equipment,setEquipment]=useState(()=>JSON.parse(localStorage.getItem('mg_equipment')||'null')||DEFAULT_EQUIP);
+ const [config,setConfig]=useState(()=>JSON.parse(localStorage.getItem('mg_config')||'null')||DEFAULT_CONFIG);
+ const [plan,setPlan]=useState(()=>JSON.parse(localStorage.getItem('mg_plan')||'null')||initialPlan);
+ const [custom,setCustom]=useState(()=>JSON.parse(localStorage.getItem('mg_custom')||'[]'));
+ const [done,setDone]=useState({}); const [weights,setWeights]=useState(()=>JSON.parse(localStorage.getItem('mg_weights')||'[]'));
+ const [bodyWeight,setBodyWeight]=useState(''); const [newItem,setNewItem]=useState(''); const [timer,setTimer]=useState(60); const [running,setRunning]=useState(false);
+ const [search,setSearch]=useState(''); const [filterType,setFilterType]=useState('Todos'); const [filterMuscle,setFilterMuscle]=useState('Todos');
+ const [chooser,setChooser]=useState(null); const [detail,setDetail]=useState(null); const [notice,setNotice]=useState('');
+ const [exerciseMedia,setExerciseMedia]=useState({}); const [mediaStatus,setMediaStatus]=useState('loading');
+ const allExercises=useMemo(()=>[...CATALOG,...custom], [custom]);
+ useEffect(()=>{localStorage.setItem('mg_equipment',JSON.stringify(equipment))},[equipment]);
+ useEffect(()=>{localStorage.setItem('mg_config',JSON.stringify(config))},[config]);
+ useEffect(()=>{localStorage.setItem('mg_plan',JSON.stringify(plan))},[plan]);
+ useEffect(()=>{localStorage.setItem('mg_custom',JSON.stringify(custom))},[custom]);
+ useEffect(()=>{localStorage.setItem('mg_weights',JSON.stringify(weights))},[weights]);
+ useEffect(()=>{if('serviceWorker'in navigator)navigator.serviceWorker.register('/sw.js').catch(()=>{})},[]);
+ useEffect(()=>{let active=true;loadExerciseMedia().then(items=>{if(active){setExerciseMedia(items);setMediaStatus('ready')}}).catch(()=>{if(active)setMediaStatus('unavailable')});return()=>{active=false}},[]);
+ useEffect(()=>{if(!running)return;const id=setInterval(()=>setTimer(t=>{if(t<=1){setRunning(false);return 0}return t-1}),1000);return()=>clearInterval(id)},[running]);
+ const available=allExercises.filter(e=>e.equipment.every(m=>m==='Peso corporal'||m==='Sin material'||m==='Banco'||equipment.includes(m)));
+ const filtered=allExercises.filter(e=>(filterType==='Todos'||e.type===filterType)&&(filterMuscle==='Todos'||e.muscle===filterMuscle)&&e.name.toLowerCase().includes(search.toLowerCase()));
+ const muscles=['Todos',...new Set(allExercises.map(e=>e.muscle))];
+ function generatePlan(){
+  const pool=available.filter(e=>config.types.includes(e.type));
+  if(!pool.length){setNotice('Con el material y tipos seleccionados no hay ejercicios disponibles. Activa algún tipo más o revisa tu equipo.');return}
+  const strength=pool.filter(e=>e.type==='Fuerza'),cardio=pool.filter(e=>e.type==='Cardio'),mobility=pool.filter(e=>e.type==='Movilidad');
+  const target=Math.max(3,Math.min(7,Math.round(config.minutes/8)));
+  let next=[];let source=[...strength,...cardio,...mobility];
+  const priorities=[...strength,...cardio,...mobility];
+  for(let i=0;i<Math.min(target,priorities.length);i++) next.push(priorities[i]);
+  if(next.length<target)next=[...next,...source.filter(e=>!next.some(n=>n.id===e.id)).slice(0,target-next.length)];
+  setPlan(next);setDone({});setNotice(`Plan actualizado: ${next.length} ejercicios disponibles según tu selección.`);setTab('Inicio');
+ }
+ function addToPlan(e){if(plan.some(x=>x.id===e.id)){setNotice('Ese ejercicio ya está en la sesión.');return}setPlan(p=>[...p,e]);setChooser(null);setDetail(null);setNotice(`${e.name} añadido a tu sesión.`)}
+ function replaceExercise(oldId,e){setPlan(p=>p.map(x=>x.id===oldId?e:x));setChooser(null);setDetail(null);setNotice(`Ejercicio sustituido por ${e.name}.`)}
+ function removeExercise(id){setPlan(p=>p.filter(x=>x.id!==id));setDone(d=>{const n={...d};delete n[id];return n})}
+ function saveWeight(){if(!bodyWeight||Number(bodyWeight)<=0)return;setWeights(w=>[{value:Number(bodyWeight),date:new Date().toLocaleDateString('es-ES')},...w]);setBodyWeight('')}
+ function addCustom(){const name=search.trim();if(!name)return;const item={id:`c${Date.now()}`,name,muscle:filterMuscle==='Todos'?'General':filterMuscle,equipment:['Peso corporal'],type:filterType==='Todos'?'Fuerza':filterType,tip:'Ejercicio personalizado. Añade una descripción y una carga adecuada antes de realizarlo.',sets:2,reps:'8–12 repeticiones'};setCustom(c=>[...c,item]);setSearch('');setNotice('Ejercicio personalizado añadido al catálogo.')}
+ const dayLabel=config.days.length?config.days.join(' · '):'Sin días seleccionados';
+ return <main>
+ <header><div className="brand">🏋️ <span>MI GIMNASIO</span><em>VERSIÓN 5 · DEMOSTRACIONES</em></div><p>Tu entrenamiento, a tu ritmo.</p></header>
+ <nav>{['Inicio','Mi plan','Catálogo','Mi equipo','Progreso'].map(x=><button className={tab===x?'active':''} onClick={()=>setTab(x)} key={x}>{x}</button>)}</nav>
+ {tab==='Inicio'&&<section><div className="welcome"><div><span className="eyebrow">TU ESPACIO DE ENTRENAMIENTO</span><h1>¡Vamos paso a paso!</h1><p className="muted">Tu plan se adapta a los días, objetivos y material que elijas.</p></div><div className="welcome-icon">💪</div></div><div className="stats"><div><b>{config.days.length}</b><span>días/semana</span></div><div><b>{plan.length}</b><span>ejercicios</span></div><div><b>{config.minutes}′</b><span>por sesión</span></div></div><div className="hero"><div><span className="eyebrow">CONFIGURACIÓN ACTUAL</span><h2>{config.goal}</h2><p>{dayLabel}</p><p>{config.types.join(' · ')||'Sin tipos seleccionados'} · {config.level}</p></div><button onClick={()=>setTab('Mi plan')}>Configurar mi plan <span>→</span></button></div><div className="section-head"><h2>Tu sesión actual</h2><button className="text-button" onClick={()=>setTab('Mi plan')}>Editar</button></div>{plan.length?plan.slice(0,4).map((e,i)=><div className="compact" key={e.id}><span className="number">{i+1}</span><div className="compact-info"><b>{e.name}</b><small>{e.muscle} · {e.sets} series · {e.reps}</small></div><button className="mini" onClick={()=>setDetail(e)}>Ver</button></div>):<p className="muted">Aún no tienes ejercicios. Configura tu plan para empezar.</p>}<button className="wide" onClick={()=>setTab('Mi plan')}>Ver y editar mi entrenamiento</button><div className="local-note">ⓘ Esta versión guarda tus cambios en este dispositivo. Todavía no sincroniza con la nube.</div></section>}
+ {tab==='Mi plan'&&<section><h1>Configura tu entrenamiento</h1><p className="muted">Elige tus preferencias y generaremos una sesión inicial que podrás editar cuando quieras.</p><h3 className="field-title">¿Qué días quieres entrenar?</h3><div className="chips">{DAYS.map(d=><button key={d} className={config.days.includes(d)?'chip selected':'chip'} onClick={()=>setConfig(c=>({...c,days:c.days.includes(d)?c.days.filter(x=>x!==d):[...c.days,d]}))}>{d.slice(0,3)}</button>)}</div><h3 className="field-title">Tipos de entrenamiento</h3><div className="option-grid">{['Fuerza','Cardio','Movilidad'].map(t=><button key={t} className={config.types.includes(t)?'option selected':'option'} onClick={()=>setConfig(c=>({...c,types:c.types.includes(t)?c.types.filter(x=>x!==t):[...c.types,t]}))}><span>{t==='Fuerza'?'🏋️':t==='Cardio'?'❤️':'🧘'}</span>{t}<small>{t==='Fuerza'?'Músculos y fuerza':t==='Cardio'?'Resistencia aeróbica':'Movilidad y recuperación'}</small></button>)}</div><div className="form-grid"><label>Duración aproximada<select value={config.minutes} onChange={e=>setConfig(c=>({...c,minutes:Number(e.target.value)}))}>{[20,30,40,50,60].map(n=><option value={n} key={n}>{n} minutos</option>)}</select></label><label>Nivel<select value={config.level} onChange={e=>setConfig(c=>({...c,level:e.target.value}))}><option>Principiante</option><option>Intermedio</option><option>Avanzado</option></select></label></div><label className="full-label">Objetivo<select value={config.goal} onChange={e=>setConfig(c=>({...c,goal:e.target.value}))}><option>Mejorar condición física</option><option>Ganar fuerza general</option><option>Mejorar resistencia</option><option>Movilidad y bienestar</option><option>Entrenamiento equilibrado</option></select></label><button className="wide primary" onClick={generatePlan}>Generar / actualizar mi plan</button><div className="section-head"><h2>Mi sesión editable</h2><button className="text-button" onClick={()=>setChooser({mode:'add'})}>+ Añadir</button></div>{plan.map((e,i)=><article className="exercise-row" key={e.id}><span className="number">{i+1}</span><div className="exercise-main"><b>{e.name}</b><small>{e.muscle} · {e.sets} series · {e.reps}</small></div><button className="mini" onClick={()=>setChooser({mode:'replace',oldId:e.id})}>Cambiar</button><button className="icon-button" onClick={()=>removeExercise(e.id)} aria-label="Quitar">×</button></article>)}{!plan.length&&<p className="muted">Genera un plan o añade ejercicios desde el catálogo.</p>}<p className="muted tiny">La generación crea una sesión de ejemplo con los ejercicios disponibles. La distribución completa por días se irá refinando en siguientes versiones.</p>{notice&&<p className="notice">{notice}</p>}</section>}
+ {tab==='Catálogo'&&<section><h1>Catálogo de ejercicios</h1><p className="muted">Explora alternativas y añade ejercicios a tu sesión. Se muestran opciones compatibles con tu equipo y ejercicios sin material.</p><input className="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar ejercicio…"/><div className="filters"><select value={filterType} onChange={e=>setFilterType(e.target.value)}><option>Todos</option><option>Fuerza</option><option>Cardio</option><option>Movilidad</option></select><select value={filterMuscle} onChange={e=>setFilterMuscle(e.target.value)}>{muscles.map(m=><option key={m}>{m}</option>)}</select></div><p className="count">{filtered.length} ejercicios en el catálogo · {available.length} compatibles con tu equipo</p><p className="media-status">{mediaStatus==='loading'?'Cargando demostraciones de ejercicios…':mediaStatus==='unavailable'?'La biblioteca de GIF no está disponible ahora. Las fichas mantienen sus instrucciones.':`${Object.keys(exerciseMedia).length} demostraciones GIF vinculadas al catálogo.`}</p>{filtered.map(e=><article className="catalog-card" key={e.id}><div className="demo">{exerciseMedia[e.name]?.gifUrl?<img src={exerciseMedia[e.name].gifUrl} alt={`Demostración de ${e.name}`} loading="lazy"/>:<ExerciseVisual type={e.type}/>}<span>{exerciseMedia[e.name]?'Demostración GIF':e.type}</span></div><div className="catalog-info"><b>{e.name}</b><small>{e.muscle} · {e.equipment.join(', ')}</small><p>{e.tip}</p><div className="card-actions"><button className="mini" onClick={()=>setDetail(e)}>Ver ficha</button><button className="mini add" onClick={()=>addToPlan(e)}>+ Añadir</button></div></div></article>)}<div className="custom-box"><h3>¿Falta algún ejercicio?</h3><p className="muted">Puedes crear uno propio y guardarlo en tu catálogo local.</p><button className="wide" onClick={()=>{setFilterType('Todos');setFilterMuscle('Todos');setSearch('');setNotice('Escribe el nombre del ejercicio en el buscador y pulsa “Crear ejercicio personalizado”.')}}>Preparar ejercicio personalizado</button><button className="text-button" onClick={addCustom}>Crear ejercicio personalizado con el texto del buscador</button></div>{notice&&<p className="notice">{notice}</p>}</section>}
+ {tab==='Mi equipo'&&<section><h1>Mi equipo</h1><p className="muted">Marca el material que tienes. El generador y los filtros usarán esta lista.</p>{equipment.map((x,i)=><div className="item" key={x}>{x}<button className="remove" onClick={()=>setEquipment(a=>a.filter((_,j)=>j!==i))}>Quitar</button></div>)}<div className="line"><input placeholder="Añadir material (p. ej. bandas)" value={newItem} onChange={e=>setNewItem(e.target.value)}/><button onClick={()=>{if(newItem.trim()&&!equipment.includes(newItem.trim())){setEquipment(a=>[...a,newItem.trim()]);setNewItem('')}}}>Añadir</button></div><h2>Material habitual</h2><div className="suggestions">{['Esterilla','Elíptica','Banco','Mancuernas','Barra y discos','Power Rack 900','Kettlebell','Bandas elásticas','Fitball','Cuerda de saltar'].filter(x=>!equipment.includes(x)).map(x=><button className="chip" key={x} onClick={()=>setEquipment(a=>[...a,x])}>+ {x}</button>)}</div><p className="tiny muted">Algunos ejercicios necesitan material específico. Si lo quitas, dejarán de aparecer como compatibles.</p></section>}
+ {tab==='Progreso'&&<section><h1>Progreso</h1><p className="muted">Registro sencillo para revisar tu evolución con el tiempo.</p><h3 className="field-title">Peso corporal (opcional)</h3><div className="line"><input type="number" inputMode="decimal" placeholder="Peso en kg" value={bodyWeight} onChange={e=>setBodyWeight(e.target.value)}/><button onClick={saveWeight}>Guardar</button></div>{weights.length?weights.map((w,i)=><div className="item" key={i}><span>{w.date}</span><b>{w.value} kg</b></div>):<p className="muted">Todavía no hay registros.</p>}<h2>Temporizador de descanso</h2><div className="timer"><strong>{String(Math.floor(timer/60)).padStart(2,'0')}:{String(timer%60).padStart(2,'0')}</strong><div className="line"><button onClick={()=>{setTimer(60);setRunning(false)}}>60 s</button><button onClick={()=>{setTimer(90);setRunning(false)}}>90 s</button><button onClick={()=>{setTimer(120);setRunning(false)}}>120 s</button><button className="primary" onClick={()=>setRunning(v=>!v)}>{running?'Pausar':'Iniciar'}</button></div></div><p className="local-note">Los registros se guardan únicamente en este dispositivo hasta que conectemos Supabase.</p></section>}
+ {detail&&<div className="overlay" onClick={()=>setDetail(null)}><div className="modal" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setDetail(null)}>×</button><div className="demo big">{exerciseMedia[detail.name]?.gifUrl?<img src={exerciseMedia[detail.name].gifUrl} alt={`Demostración de ${detail.name}`} />:<ExerciseVisual type={detail.type}/>}<span>{exerciseMedia[detail.name]?'Demostración animada del ejercicio':mediaStatus==='loading'?'Buscando demostración…':'No hay GIF exacto disponible para este ejercicio'}</span></div><span className="eyebrow">{detail.type} · {detail.muscle}</span><h2>{detail.name}</h2><p>{detail.tip}</p><p><b>Material:</b> {detail.equipment.join(', ')}</p><p><b>Orientación inicial:</b> {detail.sets} series · {detail.reps}</p><p className="tiny muted">{exerciseMedia[detail.name]?'GIF de demostración facilitado por ExerciseDB. Comprueba siempre la técnica y utiliza una carga cómoda.':'Esta ficha no dispone todavía de un GIF específico. No uses el dibujo como demostración técnica; consulta las indicaciones y pide supervisión si tienes dudas.'}</p><button className="wide primary" onClick={()=>addToPlan(detail)}>Añadir a mi sesión</button></div></div>}
+ {chooser&&<div className="overlay" onClick={()=>setChooser(null)}><div className="modal picker" onClick={e=>e.stopPropagation()}><button className="close" onClick={()=>setChooser(null)}>×</button><h2>{chooser.mode==='replace'?'Sustituir ejercicio':'Añadir ejercicio'}</h2><p className="muted">Elige una alternativa disponible en el catálogo.</p><input className="search" value={search} onChange={e=>setSearch(e.target.value)} placeholder="Buscar ejercicio…"/><div className="picker-list">{allExercises.filter(e=>e.name.toLowerCase().includes(search.toLowerCase())&&e.equipment.every(m=>m==='Peso corporal'||m==='Sin material'||m==='Banco'||equipment.includes(m))).map(e=><div className="pick" key={e.id}><div><b>{e.name}</b><small>{e.muscle} · {e.equipment.join(', ')}</small></div><button className="mini add" onClick={()=>chooser.mode==='replace'?replaceExercise(chooser.oldId,e):addToPlan(e)}>{chooser.mode==='replace'?'Elegir':'Añadir'}</button></div>)}</div></div></div>}
+ <footer>Empieza ligero · Aprende la técnica · Descansa · Progresa poco a poco<br/>GIF de demostración: ExerciseDB V1 · <a href="https://oss.exercisedb.dev/docs" target="_blank" rel="noreferrer">AscendAPI</a></footer>
+ </main>
+}
+function ExerciseVisual({type}){return <svg viewBox="0 0 160 100" role="img" aria-label={`Esquema de movimiento: ${type}`}><path d="M8 87H152" stroke="currentColor" opacity=".18" strokeWidth="2"/><circle cx="78" cy="19" r="9" fill="#d5a77c"/><path d="M78 29L76 54M76 37L55 49M76 37L98 48M76 54L59 78M76 54L96 78" stroke="#246b4b" strokeWidth="7" strokeLinecap="round" fill="none"/><path d="M55 49L45 44M98 48L108 42" stroke="#246b4b" strokeWidth="5" strokeLinecap="round"/><path d="M112 18l12 7-12 7" fill="none" stroke="#d49a42" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/><path d="M119 18v14" stroke="#d49a42" strokeWidth="2" strokeDasharray="2 3"/></svg>}
+
+createRoot(document.getElementById('root')).render(<App/>);
